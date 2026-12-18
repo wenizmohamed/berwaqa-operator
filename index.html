@@ -37,7 +37,7 @@
   .btn:disabled{opacity:.45; cursor:not-allowed;}
 
   /* ---------- three zones ---------- */
-  .layout{display:grid; grid-template-columns:330px minmax(0,1fr) 410px; background:#fff; border-bottom:1px solid #cfc8ba; align-items:stretch;}
+  .layout{display:grid; grid-template-columns:290px minmax(0,1fr) 620px; background:#fff; border-bottom:1px solid #cfc8ba; align-items:stretch;}
   .col-head{display:flex; align-items:center; gap:10px; padding:9px 12px; background:#f7f3ec; border-bottom:1px solid #e3ddd0; font-weight:600; font-size:13px;}
   .col-head .spacer{flex:1;}
   .col-head .stamp{color:#8696a0; font-size:11.5px; font-weight:400;}
@@ -85,6 +85,9 @@
   .b-name{font-size:12px; font-weight:600; margin-bottom:1px;}
   .b-text{font-size:13px; line-height:1.5; white-space:pre-wrap;}
   .b-time{font-size:10.5px; color:#8696a0; text-align:right; margin-top:2px;}
+  .b-state{font-size:11px; font-weight:600; color:#075E54; text-align:right; margin-top:3px;}
+  .b-state.sent{color:#1a7f37;}
+  .b-state.dismissed{color:#b3261e;}
   .draft-box{background:#DCF8C6; border-radius:6px; border-top-right-radius:2px; box-shadow:0 1px 1px rgba(11,20,26,.13); padding:6px 9px 5px; max-width:76%; margin:4px 0 8px auto;}
   .draft-box .dl{font-size:11px; font-weight:600; color:#075E54; margin-bottom:2px;}
   .draft-text{font-size:13px; line-height:1.55; white-space:pre-wrap;}
@@ -125,19 +128,20 @@
   .composer-lock{color:#075E54; font-weight:600; font-size:12px; white-space:nowrap;}
 
   /* RIGHT: day ledger */
-  .col-right{border-left:1px solid #e3ddd0; background:#fff; min-width:0;}
+  .col-right{border-left:1px solid #e3ddd0; background:#fff; min-width:0; overflow:hidden;}
   .ledger-note{color:#8696a0; font-size:11.5px; padding:8px 12px; line-height:1.5;}
-  table.ledger{width:100%; border-collapse:collapse; font-size:12px;}
-  table.ledger th{text-align:left; color:#667781; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; padding:7px 10px; border-bottom:1px solid #d8d2c4; background:#faf8f4; white-space:nowrap;}
-  table.ledger td{padding:7px 10px; border-bottom:1px solid #efe9dc; vertical-align:top; line-height:1.45;}
-  table.ledger .num{font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right;}
+  .ledger-scroll{overflow-x:auto;}
+  table.ledger{width:100%; border-collapse:collapse; font-size:11.5px; table-layout:fixed;}
+  table.ledger th{text-align:left; color:#667781; font-size:10.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:6px; border-bottom:1px solid #d8d2c4; background:#faf8f4; white-space:nowrap; overflow:hidden;}
+  table.ledger td{padding:6px; border-bottom:1px solid #efe9dc; vertical-align:top; line-height:1.4; overflow-wrap:break-word;}
+  table.ledger .num{font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right; font-size:11px;}
   table.ledger th.num{text-align:right;}
-  table.ledger .ref{color:#667781; text-align:left;}
-  table.ledger .cl{font-weight:600; white-space:nowrap;}
-  table.ledger .due{white-space:nowrap; color:#3b4a54;}
-  .st-overdue{color:#b3261e; font-weight:700; white-space:nowrap;}
-  .st-today{color:#8a6d00; font-weight:700; white-space:nowrap;}
-  .st-open{color:#667781; white-space:nowrap;}
+  table.ledger .ref{color:#667781; text-align:left; font-size:10.5px;}
+  table.ledger .cl{font-weight:600; white-space:normal; overflow-wrap:break-word;}
+  table.ledger .due{white-space:nowrap; color:#3b4a54; font-size:11px;}
+  .st-overdue{color:#b3261e; font-weight:700; white-space:nowrap; font-size:11px;}
+  .st-today{color:#8a6d00; font-weight:700; white-space:nowrap; font-size:11px;}
+  .st-open{color:#667781; white-space:nowrap; font-size:11px;}
 
   /* ---------- bottom band: records + log ---------- */
   .bottom{display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); background:#fff;}
@@ -170,6 +174,10 @@
   .toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%) translateY(80px); background:#111b21; color:#fff; padding:10px 18px; border-radius:4px; font-size:12.5px; font-weight:600; transition:transform .25s; z-index:50; max-width:90vw; text-align:center; box-shadow:0 2px 8px rgba(11,20,26,.3);}
   .toast.show{transform:translateX(-50%) translateY(0);}
 
+  @media (max-width:1450px){
+    .ch-f.wide{display:none;}
+    .ch-fields{gap:12px;}
+  }
   @media (max-width:1180px){
     .layout{grid-template-columns:300px minmax(0,1fr);}
     .col-right{grid-column:1 / -1; border-left:none; border-top:1px solid #e3ddd0;}
@@ -181,6 +189,7 @@
     .bottom-panel + .bottom-panel{border-left:none; border-top:1px solid #e3ddd0;}
     .ch-fields{display:none;}
     .stat{margin-left:0;}
+    table.ledger{min-width:560px;}
   }
 
 </style>
@@ -587,7 +596,7 @@ function renderBrief(){
       '<td class="num">' + (it.amount != null ? fmtMoney(it.amount) : "—") + '</td>' +
       '<td class="due">' + fmtDate(it.dueISO) + '</td><td class="' + stCls + '">' + st + '</td></tr>';
   }).join("");
-  $("briefList").innerHTML = '<table class="ledger"><thead><tr><th>Ref</th><th>Client</th><th>Item</th><th class="num">Amount</th><th>Due</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  $("briefList").innerHTML = '<div class="ledger-scroll"><table class="ledger"><colgroup><col style="width:11%"><col style="width:13%"><col style="width:35%"><col style="width:16%"><col style="width:12%"><col style="width:13%"></colgroup><thead><tr><th>Ref</th><th>Client</th><th>Item</th><th class="num">Amount</th><th>Due</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
 
 function renderInbox(){
@@ -619,7 +628,7 @@ function verifyHTML(result, rec){
   return '<div class="verify ' + cls + '"><div class="vh">' + head + '</div>' + rows + '</div>';
 }
 
-let lastDraft = null; // {msgId, client, lang, ar, en, verify, recordId}
+let lastDraft = null; // {msgId, client, lang, ar, en, verify, recordId, status: draft|queued|sent|dismissed, queueId, sentStamp, srcText, srcWhen, srcClient}
 
 function runDrafter(msgId){
   const msg = state.inbox.find(m => m.id === msgId);
@@ -640,7 +649,9 @@ function runDrafter(msgId){
   } else {
     logEvent("pass", "Verifier passed the draft to " + rec.client + " (" + fmtAED(rec.amount) + " matches memory).");
   }
-  lastDraft = { msgId, client: rec.client, lang: d.lang, ar, en, verify: result, recordId: rec.id };
+  lastDraft = { msgId, client: rec.client, lang: d.lang, ar, en, verify: result, recordId: rec.id,
+    status: "draft", queueId: null, sentStamp: null,
+    srcText: msg.text, srcWhen: msg.when || "", srcClient: msg.client };
   save(); renderAll(); renderDraftPanel();
   toast(result.ok ? "Draft ready and verified. Review it, then send it to your queue." : "Draft ready. The Verifier caught and fixed an error, see the panel.");
 }
@@ -653,38 +664,59 @@ function renderDraftPanel(){
   }
   const rec = state.memories.find(m => m.id === lastDraft.recordId) || findMemory(lastDraft.client);
   const srcMsg = state.inbox.find(m => m.id === lastDraft.msgId);
+  const srcText = srcMsg ? srcMsg.text : (lastDraft.srcText || "");
+  const srcWhen = srcMsg ? (srcMsg.when || "") : (lastDraft.srcWhen || "");
+  const srcClient = srcMsg ? srcMsg.client : (lastDraft.srcClient || lastDraft.client);
   let bubbleHtml = "";
-  if(srcMsg){
-    bubbleHtml = '<div class="bubble-in"><div class="b-name" style="color:' + avatarColor(srcMsg.client) + '">' + esc(srcMsg.client) + '</div>' +
-      '<div class="b-text" dir="auto">' + esc(srcMsg.text) + '</div>' +
-      '<div class="b-time">' + esc(srcMsg.when || "") + '</div></div>';
+  if(srcText){
+    bubbleHtml = '<div class="bubble-in"><div class="b-name" style="color:' + avatarColor(srcClient) + '">' + esc(srcClient) + '</div>' +
+      '<div class="b-text" dir="auto">' + esc(srcText) + '</div>' +
+      '<div class="b-time">' + esc(srcWhen) + '</div></div>';
   }
+  const status = lastDraft.status || "draft";
   const mainText = lastDraft.lang === "ar" ? lastDraft.ar : lastDraft.en;
-  let html = bubbleHtml + '<div class="draft-box"><div class="dl">Draft to ' + esc(lastDraft.client) + (lastDraft.lang === "ar" ? " (Arabic, as the client writes)" : "") + '</div>' +
-    '<div class="draft-text' + (lastDraft.lang === "ar" ? " ar" : "") + '" dir="auto">' + esc(mainText) + '</div>' + '<div class="b-time">' + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ' · Draft, not sent</div>';
+  let stateLine;
+  if(status === "queued"){
+    stateLine = '<div class="b-state">In approval queue, not sent</div>';
+  } else if(status === "sent"){
+    stateLine = '<div class="b-state sent">' + esc(lastDraft.sentStamp || "") + ' · Sent, approved by owner</div>';
+  } else if(status === "dismissed"){
+    stateLine = '<div class="b-state dismissed">Dismissed by owner, not sent</div>';
+  } else {
+    stateLine = '<div class="b-time">' + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ' · Draft, not sent</div>';
+  }
+  let html = bubbleHtml + '<div class="draft-box"><div class="dl">' + (status === "sent" ? "Sent to " : "Draft to ") + esc(lastDraft.client) + (lastDraft.lang === "ar" ? " (Arabic, as the client writes)" : "") + '</div>' +
+    '<div class="draft-text' + (lastDraft.lang === "ar" ? " ar" : "") + '" dir="auto">' + esc(mainText) + '</div>' + stateLine;
   if(lastDraft.lang === "ar"){
     html += '<div class="translation"><div class="dl">English translation, for your review</div><div class="draft-text">' + esc(lastDraft.en) + '</div></div>';
   }
   html += '</div>';
   html += verifyHTML(lastDraft.verify, rec);
-  html += '<div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;"><button class="btn primary" id="toQueueBtn">Send to my approval queue</button>' +
-          '<span style="color:var(--faint); font-size:.78rem; align-self:center;">The queue is the only way out. Approving there is what sends it.</span></div>';
+  if(status === "draft"){
+    html += '<div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;"><button class="btn primary" id="toQueueBtn">Send to my approval queue</button>' +
+            '<span style="color:var(--faint); font-size:.78rem; align-self:center;">The queue is the only way out. Approving there is what sends it.</span></div>';
+  } else if(status === "queued"){
+    html += '<div style="margin-top:12px; color:#667781; font-size:12px; line-height:1.5;">This draft is waiting in your approval queue below. The conversation stays open here until you approve or dismiss it there.</div>';
+  }
   area.innerHTML = html;
-  $("toQueueBtn").addEventListener("click", () => {
-    state.queue.unshift({
-      id: "q" + Date.now(), client: lastDraft.client, lang: lastDraft.lang,
-      ar: lastDraft.ar, en: lastDraft.en, msgId: lastDraft.msgId,
-      corrected: !lastDraft.verify.ok,
-      note: lastDraft.verify.ok ? "Verified against " + lastDraft.client + "'s memory record. All checks passed."
-                                : "Verifier corrected this draft against " + lastDraft.client + "'s memory record before queueing."
+  if(status === "draft"){
+    $("toQueueBtn").addEventListener("click", () => {
+      const qid = "q" + Date.now();
+      state.queue.unshift({
+        id: qid, client: lastDraft.client, lang: lastDraft.lang,
+        ar: lastDraft.ar, en: lastDraft.en, msgId: lastDraft.msgId,
+        corrected: !lastDraft.verify.ok,
+        note: lastDraft.verify.ok ? "Verified against " + lastDraft.client + "'s memory record. All checks passed."
+                                  : "Verifier corrected this draft against " + lastDraft.client + "'s memory record before queueing."
+      });
+      state.inbox = state.inbox.filter(m => m.id !== lastDraft.msgId);
+      logEvent("sys", "Draft to " + lastDraft.client + " moved to the approval queue. Waiting for the owner.");
+      lastDraft.status = "queued";
+      lastDraft.queueId = qid;
+      save(); renderAll(); renderDraftPanel();
+      toast("In your approval queue. Nothing sends until you approve it.");
     });
-    state.inbox = state.inbox.filter(m => m.id !== lastDraft.msgId);
-    selectedMsgId = null;
-    logEvent("sys", "Draft to " + lastDraft.client + " moved to the approval queue. Waiting for the owner.");
-    lastDraft = null;
-    save(); renderAll(); renderDraftPanel();
-    toast("In your approval queue. Nothing sends until you approve it.");
-  });
+  }
 }
 
 function renderQueue(){
@@ -723,7 +755,11 @@ function approveItem(id){
   state.queue = state.queue.filter(x => x.id !== id);
   logEvent("sent", "Sent to " + item.client + " after owner approval. Verified against memory: " +
     (rec ? rec.promise.split(":")[0] + ", " + fmtAED(rec.amount) + ", promised " + fmtDate(rec.date) : "record not found") + ".");
-  save(); renderAll();
+  if(lastDraft && lastDraft.queueId === id){
+    lastDraft.status = "sent";
+    lastDraft.sentStamp = nowStamp();
+  }
+  save(); renderAll(); renderDraftPanel();
   toast("Approved and logged as sent to " + item.client + ".");
 }
 function dismissItem(id){
@@ -731,7 +767,10 @@ function dismissItem(id){
   if(!item) return;
   state.queue = state.queue.filter(x => x.id !== id);
   logEvent("dismiss", "Draft to " + item.client + " dismissed by the owner. Nothing was sent.");
-  save(); renderAll();
+  if(lastDraft && lastDraft.queueId === id){
+    lastDraft.status = "dismissed";
+  }
+  save(); renderAll(); renderDraftPanel();
   toast("Dismissed. Nothing was sent.");
 }
 function saveEdit(id){
@@ -757,7 +796,11 @@ function saveEdit(id){
     logEvent("pass", "Owner edit to the " + item.client + " draft re-verified clean.");
     toast("Edit saved and re-verified clean.");
   }
-  save(); renderAll();
+  if(lastDraft && lastDraft.queueId === id){
+    lastDraft.ar = item.ar;
+    lastDraft.en = item.en;
+  }
+  save(); renderAll(); renderDraftPanel();
 }
 
 function renderMemory(){
