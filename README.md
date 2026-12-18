@@ -29,6 +29,36 @@ python3 -m http.server 8000
 State is stored in the browser's `localStorage` (key `berwaqa_operator_v1`),
 so memory, the queue, and the action log survive reloads on the same browser.
 
+## Layout (presentation rebuild, Dec 2026)
+
+The interface is styled as a WhatsApp Business style operations inbox, the
+way a Dubai SMB actually works all day, not a dashboard template:
+
+- **Left: Conversations.** A WhatsApp-style conversation list: avatar circle
+  with the client's initials in a muted per-client colour, name, last-message
+  preview, timestamp, and a green unread badge. The agents-on-shift list, the
+  hard rule, and the demo reset sit underneath.
+- **Middle: the open conversation.** A chat thread on the warm paper chat
+  background (#ECE5DD). The client's CRM record card sits in the conversation
+  header (agreed price as AED 5,200.00, promise date, what is on record).
+  Incoming messages are white bubbles; the Drafter's reply is a green-tinted
+  draft bubble stamped "Draft, not sent"; the Verifier's result is an
+  in-thread system strip, amber for a catch (both amounts shown) and green
+  for a pass, and the corrected figure is edited inside the bubble itself.
+  The approval queue is a slim bar above the composer strip, with plain
+  Approve / Edit / Dismiss buttons.
+- **Right: the day ledger.** The Watcher's brief as a plain bookkeeping
+  table (Ref, Client, Item, Amount, Due, Status), hairline rows, tabular
+  monospace numbers, amounts written AED 5,200.00, overdue rows tagged in
+  plain red text. No cards.
+- **Bottom band: client records and the action log.** Persistent memory as
+  CRM-style record rows with the add-to-memory form, and the action log as a
+  plain timestamped ledger list with monospace times.
+
+Visual rules: no gradients, no glassmorphism, no glows, no hero section, no
+card grid. White panels, 1px hairlines, 13px system type, one restrained
+WhatsApp green (#075E54, #25D366 for the unread badge and sent states).
+
 ## How to reset
 
 Click **Reset demo data** in the sidebar. It clears local storage and restores
