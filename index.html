@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BERWAQA Operator Console</title>
+<style>
+  :root{
+    --bg:#101418; --panel:#171d24; --panel2:#1c242e; --line:#2a333f; --line2:#39434f;
+    --text:#dde5ec; --muted:#8d99a6; --faint:#5f6b78;
+    --amber:#e8a33d; --teal:#35b58a; --red:#e05d4f; --blue:#4f9dd8;
+    --chip:#232c36;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{font-size:14px;}
+  body{background:var(--bg); color:var(--text); font-family:"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; min-height:100vh;}
+  button{font-family:inherit; cursor:pointer;}
+  input, select, textarea{font-family:inherit;}
+
+  .layout{display:grid; grid-template-columns:232px 1fr; min-height:100vh;}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{background:#0b0f13; border-right:1px solid var(--line); padding:18px 14px; display:flex; flex-direction:column; gap:18px; position:sticky; top:0; height:100vh; overflow-y:auto;}
+  .brand{border-bottom:1px solid var(--line); padding-bottom:14px;}
+  .brand .logo{font-size:1.25rem; font-weight:800; letter-spacing:.14em; color:#fff;}
+  .brand .logo span{color:var(--amber);}
+  .brand .sub{color:var(--muted); font-size:.78rem; margin-top:3px; line-height:1.45;}
+  .side-h{font-size:.68rem; text-transform:uppercase; letter-spacing:.14em; color:var(--faint); margin-bottom:8px;}
+  .agent{display:flex; gap:9px; padding:9px 10px; background:var(--panel); border:1px solid var(--line); border-radius:6px; margin-bottom:8px;}
+  .agent .dot{width:9px; height:9px; border-radius:50%; margin-top:4px; flex:none;}
+  .dot.on{background:var(--teal);}
+  .agent .an{font-weight:700; font-size:.86rem;}
+  .agent .ad{color:var(--muted); font-size:.74rem; line-height:1.4;}
+  .rule{border:1px solid #6b5320; background:#241d0e; border-radius:6px; padding:10px 11px; font-size:.8rem; line-height:1.5; color:#f0cd8a;}
+  .rule b{color:#fff;}
+  .side-foot{margin-top:auto; border-top:1px solid var(--line); padding-top:12px;}
+  .btn{display:inline-block; border:1px solid var(--line2); background:var(--panel2); color:var(--text); border-radius:5px; padding:6px 12px; font-size:.82rem; font-weight:600;}
+  .btn:hover{border-color:var(--faint);}
+  .btn.primary{background:var(--amber); border-color:var(--amber); color:#191104;}
+  .btn.primary:hover{background:#f2b354;}
+  .btn.teal{background:var(--teal); border-color:var(--teal); color:#06231a;}
+  .btn.danger{background:transparent; border-color:#5c3531; color:#ef9a90;}
+  .btn.danger:hover{border-color:var(--red); color:#fff;}
+  .btn.small{padding:3px 9px; font-size:.76rem;}
+  .btn.block{width:100%; text-align:center;}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+
+  /* ---------- main ---------- */
+  .main{padding:18px 20px 40px; max-width:1460px; width:100%; margin:0 auto;}
+  .topbar{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:4px;}
+  .topbar h1{font-size:1.3rem; font-weight:800; color:#fff;}
+  .topbar .today{color:var(--muted); font-size:.86rem;}
+  .topbar .spacer{flex:1;}
+  .stat{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 18px;}
+  .stat .s{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:8px 14px; font-size:.82rem; color:var(--muted);}
+  .stat .s b{color:#fff; font-size:1.02rem; margin-right:5px;}
+  .stat .s.alert b{color:var(--red);}
+  .stat .s.warn b{color:var(--amber);}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start;}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden;}
+  .panel.full{grid-column:1 / -1;}
+  .panel-h{display:flex; align-items:center; gap:10px; padding:11px 14px; border-bottom:1px solid var(--line); background:var(--panel2);}
+  .panel-h .t{font-weight:700; font-size:.92rem; color:#fff;}
+  .panel-h .who{font-size:.7rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:2px 8px; border-radius:20px; background:var(--chip); color:var(--amber); border:1px solid var(--line2);}
+  .panel-h .who.teal{color:#7fe0bd;}
+  .panel-h .who.blue{color:#a8d2f2;}
+  .panel-h .spacer{flex:1;}
+  .panel-b{padding:12px 14px;}
+  .empty{color:var(--faint); font-size:.85rem; padding:8px 2px;}
+
+  /* brief */
+  .brief-item{display:flex; gap:10px; padding:9px 10px; border:1px solid var(--line); border-radius:6px; margin-bottom:8px; background:#141a20; align-items:flex-start;}
+  .brief-item .tag{flex:none; font-size:.68rem; font-weight:800; letter-spacing:.06em; padding:3px 7px; border-radius:4px; margin-top:1px;}
+  .tag.overdue{background:#3a1712; color:#ff9c8f; border:1px solid #6e2a20;}
+  .tag.today{background:#33270e; color:#f4cd7d; border:1px solid #6b5320;}
+  .tag.soon{background:#1d2a38; color:#a8d2f2; border:1px solid #33506e;}
+  .brief-item .bt{font-weight:600; font-size:.88rem;}
+  .brief-item .bd{color:var(--muted); font-size:.79rem; margin-top:1px; line-height:1.45;}
+
+  /* inbox */
+  .msg{border:1px solid var(--line); border-radius:6px; padding:10px 11px; margin-bottom:9px; background:#141a20; cursor:pointer;}
+  .msg:hover{border-color:var(--line2);}
+  .msg.selected{border-color:var(--amber);}
+  .msg .mh{display:flex; gap:8px; align-items:baseline; flex-wrap:wrap;}
+  .msg .mn{font-weight:700; font-size:.88rem; color:#fff;}
+  .msg .mt{color:var(--faint); font-size:.74rem;}
+  .msg .mb{color:var(--text); font-size:.86rem; line-height:1.55; margin-top:4px;}
+  .lang-chip{font-size:.66rem; font-weight:700; padding:1px 6px; border-radius:10px; background:var(--chip); color:var(--muted); border:1px solid var(--line2);}
+
+  /* draft + verifier */
+  .draft-box{border:1px solid var(--line); border-radius:6px; background:#141a20; padding:11px 12px;}
+  .draft-box .dl{font-size:.7rem; text-transform:uppercase; letter-spacing:.1em; color:var(--faint); margin-bottom:6px;}
+  .draft-text{font-size:.92rem; line-height:1.65; white-space:pre-wrap;}
+  .draft-text.ar{font-size:.98rem;}
+  .translation{margin-top:10px; border-top:1px dashed var(--line2); padding-top:9px;}
+  .translation .draft-text{color:var(--muted); font-size:.86rem;}
+  .verify{margin-top:12px; border-radius:6px; padding:11px 12px; border:1px solid var(--line);}
+  .verify.pass{background:#0f231b; border-color:#1f4d39;}
+  .verify.catch{background:#2b130d; border-color:#6e2a20;}
+  .verify .vh{font-weight:800; font-size:.86rem; display:flex; gap:8px; align-items:center;}
+  .verify.pass .vh{color:#7fe0bd;}
+  .verify.catch .vh{color:#ff9c8f;}
+  .verify .vrow{font-size:.83rem; line-height:1.55; margin-top:7px; color:var(--text);}
+  .verify .vrow .k{color:var(--muted);}
+  .verify .strike{color:#ff9c8f; text-decoration:line-through;}
+  .verify .fixed{color:#7fe0bd; font-weight:700;}
+  .verify .src{color:var(--muted); font-size:.78rem; border-left:3px solid var(--line2); padding-left:9px; margin-top:7px; line-height:1.5;}
+  .checkline{font-size:.82rem; margin-top:5px; color:var(--muted);}
+  .checkline .ok{color:#7fe0bd; font-weight:700;}
+  .checkline .bad{color:#ff9c8f; font-weight:700;}
+
+  /* queue */
+  .q-item{border:1px solid var(--line); border-radius:6px; padding:11px 12px; margin-bottom:10px; background:#141a20;}
+  .q-item .qh{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:7px;}
+  .q-item .qn{font-weight:700; color:#fff; font-size:.9rem;}
+  .badge{font-size:.68rem; font-weight:800; letter-spacing:.05em; padding:2px 8px; border-radius:12px;}
+  .badge.pass{background:#0f231b; color:#7fe0bd; border:1px solid #1f4d39;}
+  .badge.corrected{background:#33270e; color:#f4cd7d; border:1px solid #6b5320;}
+  .q-actions{display:flex; gap:7px; margin-top:10px; flex-wrap:wrap;}
+  .q-item textarea{width:100%; background:#0d1218; color:var(--text); border:1px solid var(--line2); border-radius:5px; padding:8px 10px; font-size:.88rem; line-height:1.55; min-height:74px; margin-top:6px;}
+  .q-note{font-size:.77rem; color:var(--muted); margin-top:7px; line-height:1.5;}
+
+  /* memory */
+  table{width:100%; border-collapse:collapse; font-size:.85rem;}
+  th{text-align:left; color:var(--faint); font-size:.7rem; text-transform:uppercase; letter-spacing:.09em; padding:6px 8px; border-bottom:1px solid var(--line);}
+  td{padding:8px; border-bottom:1px solid #20272f; vertical-align:top; line-height:1.5;}
+  tr:last-child td{border-bottom:none;}
+  td .who-n{font-weight:700; color:#fff;}
+  td .who-s{color:var(--muted); font-size:.77rem;}
+  .amt{font-weight:700; color:#fff; white-space:nowrap;}
+  .amt input{width:90px; background:#0d1218; color:#fff; border:1px solid var(--line2); border-radius:4px; padding:3px 6px; font-size:.85rem;}
+  .mem-form{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; border-top:1px solid var(--line); padding-top:12px;}
+  .mem-form .wide{grid-column:1 / -1;}
+  .mem-form label{font-size:.72rem; color:var(--muted); display:block; margin-bottom:3px; text-transform:uppercase; letter-spacing:.07em;}
+  .mem-form input, .mem-form select{width:100%; background:#0d1218; color:var(--text); border:1px solid var(--line2); border-radius:5px; padding:7px 9px; font-size:.87rem;}
+
+  /* log */
+  .log-list{max-height:340px; overflow-y:auto;}
+  .log-item{display:flex; gap:10px; padding:7px 2px; border-bottom:1px solid #20272f; font-size:.83rem; line-height:1.5;}
+  .log-item:last-child{border-bottom:none;}
+  .log-item .lt{color:var(--faint); font-size:.74rem; flex:none; width:118px; padding-top:1px;}
+  .log-item .lk{flex:none; font-size:.66rem; font-weight:800; letter-spacing:.05em; padding:2px 7px; border-radius:10px; height:fit-content; margin-top:1px;}
+  .lk.sent{background:#0f231b; color:#7fe0bd; border:1px solid #1f4d39;}
+  .lk.catch{background:#3a1712; color:#ff9c8f; border:1px solid #6e2a20;}
+  .lk.pass{background:#1d2a38; color:#a8d2f2; border:1px solid #33506e;}
+  .lk.mem{background:#241d33; color:#c9b3f5; border:1px solid #453a63;}
+  .lk.dismiss{background:#232323; color:#bdbdbd; border:1px solid #3d3d3d;}
+  .lk.sys{background:#33270e; color:#f4cd7d; border:1px solid #6b5320;}
+
+  .toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%) translateY(80px); background:#232c36; border:1px solid var(--line2); color:#fff; padding:10px 18px; border-radius:6px; font-size:.87rem; font-weight:600; transition:transform .25s; z-index:50; max-width:90vw; text-align:center;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;}
+    .sidebar{position:static; height:auto;}
+    .grid{grid-template-columns:1fr;}
+    .main{padding:14px 12px 32px;}
+    .log-item .lt{width:92px;}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">BERWAQA<span>.</span></div>
+      <div class="sub">Operator Console<br>Dubai SMB automation</div>
+    </div>
+
+    <div>
+      <div class="side-h">Agents on shift</div>
+      <div class="agent">
+        <div class="dot on"></div>
+        <div><div class="an">Watcher</div><div class="ad">Scans deadlines and invoices, builds the morning brief.</div></div>
+      </div>
+      <div class="agent">
+        <div class="dot on"></div>
+        <div><div class="an">Drafter</div><div class="ad">Writes client replies from memory, in the client's language.</div></div>
+      </div>
+      <div class="agent">
+        <div class="dot on"></div>
+        <div><div class="an">Verifier</div><div class="ad">Checks every amount and date in a draft against memory before you see it.</div></div>
+      </div>
+    </div>
+
+    <div class="rule"><b>The hard rule:</b> agents never auto-send. Nothing reaches a client without your approval click.</div>
+
+    <div class="side-foot">
+      <button class="btn danger block" id="resetBtn">Reset demo data</button>
+      <div style="color:var(--faint); font-size:.74rem; margin-top:8px; line-height:1.5;">Restores the seeded clients, messages, invoices and log. Everything is stored locally in your browser.</div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <div class="topbar">
+      <h1>Operator Console</h1>
+      <span class="today" id="todayLine"></span>
+      <span class="spacer"></span>
+      <span style="color:var(--muted); font-size:.84rem;">Owner: Mohamed, BERWAQA, Dubai</span>
+    </div>
+
+    <div class="stat" id="statRow"></div>
+
+    <div class="grid">
+
+      <!-- WATCHER -->
+      <section class="panel">
+        <div class="panel-h"><span class="t">Morning Brief</span><span class="who">Watcher</span><span class="spacer"></span><span style="color:var(--faint); font-size:.76rem;" id="briefStamp"></span></div>
+        <div class="panel-b" id="briefList"></div>
+      </section>
+
+      <!-- INBOX -->
+      <section class="panel">
+        <div class="panel-h"><span class="t">Client Inbox</span><span class="who blue">Inbound</span><span class="spacer"></span><button class="btn small" id="simulateBtn">Simulate incoming message</button></div>
+        <div class="panel-b">
+          <div id="inboxList"></div>
+          <div style="color:var(--faint); font-size:.78rem; line-height:1.5;">Click a message and the Drafter writes a reply from that client's memory record. Nothing is sent from here.</div>
+        </div>
+      </section>
+
+      <!-- DRAFTER + VERIFIER -->
+      <section class="panel full">
+        <div class="panel-h"><span class="t">Draft &amp; Verification</span><span class="who blue">Drafter</span><span class="who teal">Verifier</span><span class="spacer"></span><span style="color:var(--faint); font-size:.76rem;">Drafts are checked before they reach your queue</span></div>
+        <div class="panel-b" id="draftArea">
+          <div class="empty">No draft yet. Click a message in the inbox and the Drafter will write a reply using the client's stored promise and price, then the Verifier checks it.</div>
+        </div>
+      </section>
+
+      <!-- APPROVAL QUEUE -->
+      <section class="panel">
+        <div class="panel-h"><span class="t">Approval Queue</span><span class="who">Owner</span><span class="spacer"></span><span style="color:var(--faint); font-size:.76rem;">Nothing leaves without a click</span></div>
+        <div class="panel-b" id="queueList"></div>
+      </section>
+
+      <!-- MEMORY -->
+      <section class="panel">
+        <div class="panel-h"><span class="t">Persistent Memory</span><span class="who teal">Shared by all agents</span></div>
+        <div class="panel-b">
+          <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Client</th><th>Promise on record</th><th>Agreed price</th><th>Promised</th><th></th></tr></thead>
+            <tbody id="memoryBody"></tbody>
+          </table>
+          </div>
+          <form class="mem-form" id="memForm">
+            <div><label for="mfClient">Client name</label><input id="mfClient" required placeholder="e.g. Sara Nasser"></div>
+            <div><label for="mfRole">Client description</label><input id="mfRole" placeholder="e.g. salon owner"></div>
+            <div class="wide"><label for="mfPromise">Promise / commitment</label><input id="mfPromise" required placeholder="e.g. Booking page delivery with deposit payments"></div>
+            <div><label for="mfAmount">Agreed price (AED)</label><input id="mfAmount" type="number" min="0" step="1" required placeholder="3500"></div>
+            <div><label for="mfLang">Client language</label><select id="mfLang"><option value="ar">Arabic</option><option value="en">English</option></select></div>
+            <div><label for="mfDate">Promise date</label><input id="mfDate" type="date" required></div>
+            <div style="display:flex; align-items:flex-end;"><button class="btn primary" type="submit" style="width:100%;">Add to memory</button></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ACTION LOG -->
+      <section class="panel full">
+        <div class="panel-h"><span class="t">Action Log</span><span class="who teal">Audit</span><span class="spacer"></span><span style="color:var(--faint); font-size:.76rem;">Every approval, catch and memory change, with a timestamp</span></div>
+        <div class="panel-b"><div class="log-list" id="logList"></div></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   BERWAQA Operator Console
+   Watcher -> Drafter -> Verifier -> Owner approval -> Action log.
+   All state lives in localStorage. No network calls, no API keys.
+   ===================================================================== */
+
+/*__PURE_START__*/
+/* ---------- Pure logic: no DOM, no storage. Unit-tested in Node. ---------- */
+
+// Pull every money figure out of a text: "AED 5,200", "5,200 درهم", "4500".
+// Figures that are part of a written date ("4 Dec 2026") are NOT amounts.
+// Returns [{raw, digits, value}] with value as a plain number.
+function extractAmounts(text){
+  const out = [];
+  if(!text) return out;
+  const dateSpans = [];
+  const dre = /\b\d{1,2}\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s\d{4}\b/g;
+  let dm;
+  while((dm = dre.exec(text)) !== null) dateSpans.push([dm.index, dm.index + dm[0].length]);
+  const inDate = idx => dateSpans.some(s => idx >= s[0] && idx < s[1]);
+  const re = /(?:AED\s*)?(\d{1,3}(?:,\d{3})+|\d{3,})(?:\s*(?:AED|درهم))?/gi;
+  let m;
+  while((m = re.exec(text)) !== null){
+    if(inDate(m.index)) continue;
+    const value = parseInt(m[1].replace(/,/g, ""), 10);
+    if(!isNaN(value)) out.push({ raw: m[0].trim(), digits: m[1], value });
+  }
+  return out;
+}
+
+function fmtAED(n){ return "AED " + Number(n).toLocaleString("en-US"); }
+
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function fmtDate(iso){
+  if(!iso) return "";
+  const d = new Date(iso + "T12:00:00");
+  return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+}
+
+// Dates written like "4 Dec 2026" inside a draft.
+function extractDates(text){
+  const out = [];
+  if(!text) return out;
+  const re = /\b(\d{1,2})\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s(\d{4})\b/g;
+  let m;
+  while((m = re.exec(text)) !== null) out.push(m[0]);
+  return out;
+}
+
+function dayDiff(aISO, bISO){ // whole days from b to a
+  const a = new Date(aISO + "T12:00:00"), b = new Date(bISO + "T12:00:00");
+  return Math.round((a - b) / 86400000);
+}
+
+// The Verifier. Compares a draft against one memory record.
+// Returns { ok, issues:[{kind, found, expected, foundRaw}], checks:[{label, ok, detail}] }
+function verifyDraft(draftText, record){
+  const issues = [], checks = [];
+  // 1. Amount check: every figure in the draft must equal the agreed price.
+  const amounts = extractAmounts(draftText);
+  const bad = amounts.filter(a => a.value !== Number(record.amount));
+  if(amounts.length === 0){
+    checks.push({ label: "Amount check", ok: true, detail: "No amount stated in draft, nothing to contradict the record." });
+  } else if(bad.length === 0){
+    checks.push({ label: "Amount check", ok: true, detail: "Draft states " + fmtAED(record.amount) + ", matches memory." });
+  } else {
+    bad.forEach(b => issues.push({ kind: "amount", found: b.value, foundRaw: b.digits, expected: Number(record.amount) }));
+    checks.push({ label: "Amount check", ok: false, detail: "Draft states " + bad.map(b => fmtAED(b.value)).join(", ") + " but memory says " + fmtAED(record.amount) + "." });
+  }
+  // 2. Promise-date check: any explicit date must be the recorded promise date.
+  const dates = extractDates(draftText);
+  const want = fmtDate(record.date);
+  const badDates = dates.filter(d => d !== want);
+  if(dates.length === 0){
+    checks.push({ label: "Date check", ok: true, detail: "No explicit date in draft." });
+  } else if(badDates.length === 0){
+    checks.push({ label: "Date check", ok: true, detail: "Date " + want + " matches the promise date on record." });
+  } else {
+    badDates.forEach(d => issues.push({ kind: "date", found: d, foundRaw: d, expected: want }));
+    checks.push({ label: "Date check", ok: false, detail: "Draft says " + badDates.join(", ") + " but the promise was made " + want + "." });
+  }
+  // 3. Client check: the draft is bound to this client's record.
+  checks.push({ label: "Client check", ok: true, detail: "Draft bound to " + record.client + "'s memory record." });
+  return { ok: issues.length === 0, issues, checks };
+}
+
+// Rewrite the draft, replacing every wrong figure/date with the record value.
+function correctDraft(draftText, issues){
+  let out = draftText;
+  // Dates first, so a digit replacement can never disturb a date token.
+  const ordered = issues.slice().sort((a, b) => (a.kind === "date" ? 0 : 1) - (b.kind === "date" ? 0 : 1));
+  ordered.forEach(it => {
+    if(it.kind === "amount"){
+      const formatted = Number(it.expected).toLocaleString("en-US");
+      // Replace the exact digit token (with or without commas) wherever it appears.
+      const variants = [it.foundRaw, String(it.found), Number(it.found).toLocaleString("en-US")];
+      variants.forEach(v => { out = out.split(v).join(formatted); });
+    } else if(it.kind === "date"){
+      out = out.split(it.foundRaw).join(it.expected);
+    }
+  });
+  return out;
+}
+
+// Watcher ranking: overdue first (most overdue first), then due today,
+// then upcoming (soonest first). Items: {dueISO, kind} with todayISO given.
+function rankBriefItems(items, todayISO){
+  function rank(it){
+    const d = dayDiff(it.dueISO, todayISO);
+    if(d < 0) return { group: 0, key: d };        // overdue, most negative first
+    if(d === 0) return { group: 1, key: 0 };       // due today
+    return { group: 2, key: d };                    // upcoming, soonest first
+  }
+  return items.slice().sort((a, b) => {
+    const ra = rank(a), rb = rank(b);
+    if(ra.group !== rb.group) return ra.group - rb.group;
+    return ra.key - rb.key;
+  });
+}
+/*__PURE_END__*/
+
+/* ---------- State ---------- */
+const LS_KEY = "berwaqa_operator_v1";
+let state = null;
+let selectedMsgId = null;
+let scriptIdx = 0;
+
+function isoOffset(days){
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function todayISO(){ return isoOffset(0); }
+function nowStamp(){
+  const d = new Date();
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + " " +
+         d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
+function seedState(){
+  const t = todayISO();
+  return {
+    memories: [
+      { id: "mem_layla", client: "Layla Haddad", role: "Boutique owner, JLT", lang: "ar",
+        promise: "Website delivery: 12-page boutique website with online booking and payment links",
+        amount: 5200, date: isoOffset(-14) },
+      { id: "mem_omar", client: "Omar Farouk", role: "Restaurant owner, Karama", lang: "ar",
+        promise: "Menu digitization: QR menu in Arabic and English with photos for 40 dishes",
+        amount: 1800, date: isoOffset(-9) },
+      { id: "mem_grocer", client: "Green Grocer LLC", role: "Grocery store, Al Barsha", lang: "en",
+        promise: "Monthly store ops support: listings, prices and offers kept updated",
+        amount: 2400, date: isoOffset(-21) }
+    ],
+    deadlines: [
+      { id: "dl1", title: "Layla Haddad website delivery", detail: "Final delivery of the boutique website, promised two weeks ago.", dueISO: isoOffset(0), client: "Layla Haddad" },
+      { id: "dl2", title: "Green Grocer monthly ops report", detail: "December listings and offers summary for the store.", dueISO: isoOffset(2), client: "Green Grocer LLC" },
+      { id: "dl3", title: "Omar Farouk menu photo shoot list", detail: "Confirm the 40-dish list before digitization starts.", dueISO: isoOffset(4), client: "Omar Farouk" }
+    ],
+    invoices: [
+      { id: "inv1", title: "Invoice INV-1042, Green Grocer LLC", detail: fmtAED(2400) + " for December store ops. Unpaid.", dueISO: isoOffset(-3), client: "Green Grocer LLC", amount: 2400 },
+      { id: "inv2", title: "Invoice INV-1043, Omar Farouk", detail: fmtAED(900) + " deposit for menu digitization.", dueISO: isoOffset(2), client: "Omar Farouk", amount: 900 }
+    ],
+    inbox: [
+      { id: "msg_layla", client: "Layla Haddad", lang: "ar", when: "08:12",
+        text: "صباح الخير، عندي افتتاح المحل وبحتاج أنقل تسليم الموقع ليوم ثاني. وبالنسبة للمبلغ، إحنا اتفقنا على 4,500 درهم صح؟",
+        translation: "Good morning, I have the shop opening and I need to move the website delivery to another day. And about the amount, we agreed on AED 4,500, right?" },
+      { id: "msg_omar", client: "Omar Farouk", lang: "ar", when: "09:03",
+        text: "أهلاً، شفت شغل المنيو وعجبني. نقدر نبدأ الشغل الأسبوع الجاي؟",
+        translation: "Hi, I saw the menu work and liked it. Can we start the work next week?" }
+    ],
+    queue: [],
+    log: []
+  };
+}
+
+// Scripted messages the "Simulate" button delivers, in order.
+const SCRIPT = [
+  { client: "Green Grocer LLC", lang: "en",
+    text: "Hi, our accountant is closing the month. Can you send a copy of the December invoice?" },
+  { client: "Layla Haddad", lang: "ar",
+    text: "تمام شكراً، وبس تأكد لي إن التسليم الجديد بيكون الخميس الجاي؟",
+    translation: "Okay thanks, just confirm for me that the new delivery will be next Thursday?" },
+  { client: "Omar Farouk", lang: "ar",
+    text: "على فكرة، أقدر أبعت صور الأطباق على نفس الرقم هذا؟",
+    translation: "By the way, can I send the dish photos to this same number?" },
+  { client: "Green Grocer LLC", lang: "en",
+    text: "Thanks. Also, can we add a second branch to the ops support next month?" }
+];
+
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function load(){
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ state = JSON.parse(raw); return; }
+  } catch(e){ /* corrupted storage falls through to a fresh seed */ }
+  state = seedState();
+  logEvent("sys", "Console initialised with seeded demo data for 3 clients.");
+  save();
+}
+function logEvent(kind, text){
+  state.log.unshift({ id: "log" + Date.now() + Math.random().toString(36).slice(2, 7), kind, text, stamp: nowStamp() });
+}
+function findMemory(client){ return state.memories.find(m => m.client === client) || null; }
+
+/* ---------- Drafter ---------- */
+// Template + memory drafting. If the client mentioned a figure, the first
+// pass echoes it (people do this); the Verifier is what catches it.
+function draftReply(msg){
+  const rec = findMemory(msg.client);
+  if(!rec) return null;
+  const mentioned = extractAmounts(msg.text);
+  const figure = mentioned.length ? mentioned[0].value : Number(rec.amount);
+  const scopeShort = rec.promise.split(":")[0].trim();
+  const scopeDetail = (rec.promise.split(":")[1] || "").trim();
+  const lower = (msg.text + " " + (msg.translation || "")).toLowerCase();
+  let intent = "general";
+  if(/invoice|فاتورة|accountant/.test(lower)) intent = "invoice";
+  else if(/move|نقل|أنقل|another day|يوم ثاني|reschedule|تأجيل/.test(lower)) intent = "reschedule";
+  else if(/start|نبدأ|نبدا|next week|الأسبوع/.test(lower)) intent = "start";
+  else if(/photo|صور|send/.test(lower)) intent = "photos";
+  else if(/confirm|تأكد|thursday|الخميس/.test(lower)) intent = "confirm";
+  else if(/branch|second|فرع/.test(lower)) intent = "expand";
+
+  let ar = "", en = "";
+  const priceAr = Number(figure).toLocaleString("en-US");
+  const priceEn = fmtAED(figure);
+  if(rec.lang === "ar"){
+    if(intent === "reschedule"){
+      ar = "صباح النور " + rec.client.split(" ")[0] + "، ولا يهمك، بنرتب نقل التسليم ليوم يناسبك قبل الافتتاح.\nوبالنسبة للمبلغ، إحنا متفقين على " + priceAr + " درهم مقابل " + scopeDetail + "، مثل ما اتفقنا بتاريخ " + fmtDate(rec.date) + ". أبعت لك التأكيد باليوم الجديد اليوم.";
+      en = "Good morning " + rec.client.split(" ")[0] + ", no problem at all, we will arrange moving the delivery to a day that suits you before the opening.\nOn the amount: we agreed on " + priceEn + " for " + scopeDetail + ", as agreed on " + fmtDate(rec.date) + ". I will send you the confirmation with the new day today.";
+    } else if(intent === "start"){
+      ar = "أهلاً " + rec.client.split(" ")[0] + "، أكيد نقدر نبدأ الأسبوع الجاي. الاتفاق كان " + priceAr + " درهم مقابل " + scopeDetail + "، من تاريخ " + fmtDate(rec.date) + ". أبعت لي قائمة الأطباق النهائية وبنبدأ على طول.";
+      en = "Hi " + rec.client.split(" ")[0] + ", yes, we can start next week. The agreement was " + priceEn + " for " + scopeDetail + ", from " + fmtDate(rec.date) + ". Send me the final dish list and we start right away.";
+    } else if(intent === "photos"){
+      ar = "أيوه " + rec.client.split(" ")[0] + "، ابعت الصور على نفس الرقم هذا، كل صورة مع اسم الطبق. شغلنا المتفق عليه هو " + scopeDetail + " بمبلغ " + priceAr + " درهم.";
+      en = "Yes " + rec.client.split(" ")[0] + ", send the photos to this same number, each photo with the dish name. Our agreed work is " + scopeDetail + " for " + priceEn + ".";
+    } else if(intent === "confirm"){
+      ar = "تمام " + rec.client.split(" ")[0] + "، بأكد لك اليوم الجديد برسالة منفصلة بعد ما أثبته بالجدول. واتفاقنا ثابت: " + scopeDetail + " بمبلغ " + priceAr + " درهم.";
+      en = "Okay " + rec.client.split(" ")[0] + ", I will confirm the new day in a separate message once I lock it in the schedule. Our agreement stands: " + scopeDetail + " for " + priceEn + ".";
+    } else {
+      ar = "أهلاً " + rec.client.split(" ")[0] + "، وصلتني رسالتك وبرد عليك بالتفاصيل اليوم. اتفاقنا على " + scopeDetail + " بمبلغ " + priceAr + " درهم، مثل ما هو مسجل عندي من " + fmtDate(rec.date) + ".";
+      en = "Hi " + rec.client.split(" ")[0] + ", I got your message and will reply with the details today. Our agreement is " + scopeDetail + " for " + priceEn + ", as recorded with me since " + fmtDate(rec.date) + ".";
+    }
+  } else {
+    if(intent === "invoice"){
+      en = "Hi, of course. I am attaching a copy of the December invoice for " + priceEn + ", covering " + scopeDetail + ", as agreed on " + fmtDate(rec.date) + ". Let me know if your accountant needs it in any other format.";
+    } else if(intent === "expand"){
+      en = "Hi, yes, we can add the second branch from next month. Your current agreement is " + scopeDetail + " at " + priceEn + ", in place since " + fmtDate(rec.date) + ". I will send a short quote for the added branch today.";
+    } else {
+      en = "Hi, thanks for your message. To confirm where we stand: " + scopeDetail + " at " + priceEn + ", agreed on " + fmtDate(rec.date) + ". I will follow up with the details today.";
+    }
+    ar = "";
+  }
+  return { client: rec.client, lang: rec.lang, ar, en, recordId: rec.id, figureUsed: figure };
+}
+
+/* ---------- Rendering ---------- */
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function toast(text){
+  const t = $("toast"); t.textContent = text; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function renderStats(){
+  const t = todayISO();
+  const overdue = state.invoices.filter(i => dayDiff(i.dueISO, t) < 0).length;
+  const dueToday = state.deadlines.filter(d => d.dueISO === t).length;
+  $("statRow").innerHTML =
+    '<div class="s alert"><b>' + overdue + '</b>overdue invoice' + (overdue === 1 ? "" : "s") + '</div>' +
+    '<div class="s warn"><b>' + dueToday + '</b>due today</div>' +
+    '<div class="s"><b>' + state.inbox.length + '</b>in inbox</div>' +
+    '<div class="s"><b>' + state.queue.length + '</b>awaiting your approval</div>' +
+    '<div class="s"><b>' + state.memories.length + '</b>clients in memory</div>';
+}
+
+function renderBrief(){
+  const t = todayISO();
+  const items = [];
+  state.invoices.forEach(i => items.push({ dueISO: i.dueISO, kind: "invoice", title: i.title, detail: i.detail }));
+  state.deadlines.forEach(d => items.push({ dueISO: d.dueISO, kind: "deadline", title: d.title, detail: d.detail }));
+  const ranked = rankBriefItems(items, t);
+  $("briefStamp").textContent = "Built " + nowStamp();
+  if(!ranked.length){ $("briefList").innerHTML = '<div class="empty">Nothing on the board. Add deadlines or invoices and the Watcher will rank them here.</div>'; return; }
+  $("briefList").innerHTML = ranked.map(it => {
+    const d = dayDiff(it.dueISO, t);
+    let tag, when;
+    if(d < 0){ tag = '<span class="tag overdue">OVERDUE ' + Math.abs(d) + 'd</span>'; when = "Was due " + fmtDate(it.dueISO); }
+    else if(d === 0){ tag = '<span class="tag today">DUE TODAY</span>'; when = "Due " + fmtDate(it.dueISO); }
+    else { tag = '<span class="tag soon">IN ' + d + 'd</span>'; when = "Due " + fmtDate(it.dueISO); }
+    return '<div class="brief-item">' + tag + '<div><div class="bt">' + esc(it.title) + '</div><div class="bd">' + esc(it.detail) + ' ' + when + '.</div></div></div>';
+  }).join("");
+}
+
+function renderInbox(){
+  if(!state.inbox.length){ $("inboxList").innerHTML = '<div class="empty">Inbox is clear. Use "Simulate incoming message" to deliver the next client message.</div>'; return; }
+  $("inboxList").innerHTML = state.inbox.map(m =>
+    '<div class="msg' + (m.id === selectedMsgId ? " selected" : "") + '" data-msg="' + m.id + '">' +
+      '<div class="mh"><span class="mn">' + esc(m.client) + '</span>' +
+      '<span class="lang-chip">' + (m.lang === "ar" ? "Arabic" : "English") + '</span>' +
+      '<span class="mt">' + esc(m.when || "") + '</span></div>' +
+      '<div class="mb" dir="auto">' + esc(m.text) + '</div>' +
+      (m.translation ? '<div class="mb" style="color:var(--muted); font-size:.8rem;">' + esc(m.translation) + '</div>' : "") +
+    '</div>').join("");
+  document.querySelectorAll("[data-msg]").forEach(el => el.addEventListener("click", () => runDrafter(el.getAttribute("data-msg"))));
+}
+
+function verifyHTML(result, rec){
+  const cls = result.ok ? "pass" : "catch";
+  const head = result.ok ? "Verifier: all checks passed" : "Verifier: caught a mismatch and corrected the draft";
+  let rows = result.checks.map(c =>
+    '<div class="checkline"><span class="' + (c.ok ? "ok" : "bad") + '">' + (c.ok ? "PASS" : "FAIL") + '</span> <span class="k">' + esc(c.label) + ':</span> ' + esc(c.detail) + '</div>').join("");
+  result.issues.forEach(it => {
+    if(it.kind === "amount"){
+      rows += '<div class="vrow">Draft said <span class="strike">' + fmtAED(it.found) + '</span> &rarr; corrected to <span class="fixed">' + fmtAED(it.expected) + '</span>.</div>';
+    } else {
+      rows += '<div class="vrow">Draft said <span class="strike">' + esc(it.found) + '</span> &rarr; corrected to <span class="fixed">' + esc(it.expected) + '</span>.</div>';
+    }
+  });
+  rows += '<div class="src">Checked against memory: ' + esc(rec.client) + ', "' + esc(rec.promise) + '", ' + fmtAED(rec.amount) + ', promised ' + fmtDate(rec.date) + '.</div>';
+  return '<div class="verify ' + cls + '"><div class="vh">' + head + '</div>' + rows + '</div>';
+}
+
+let lastDraft = null; // {msgId, client, lang, ar, en, verify, recordId}
+
+function runDrafter(msgId){
+  const msg = state.inbox.find(m => m.id === msgId);
+  if(!msg) return;
+  selectedMsgId = msgId;
+  const rec = findMemory(msg.client);
+  if(!rec){ toast("No memory record for " + msg.client + ". Add one below first."); renderInbox(); return; }
+  const d = draftReply(msg);
+  // Verifier runs on the primary draft text (and the translation, same figures).
+  let result = verifyDraft(d.lang === "ar" ? d.ar : d.en, rec);
+  let ar = d.ar, en = d.en;
+  if(!result.ok){
+    ar = correctDraft(ar, result.issues);
+    en = correctDraft(en, result.issues);
+    logEvent("catch", "Verifier caught a mismatch in the draft to " + rec.client + ": " +
+      result.issues.map(i => i.kind === "amount" ? fmtAED(i.found) + " in draft vs " + fmtAED(i.expected) + " in memory" : i.found + " vs " + i.expected).join("; ") +
+      ". Draft corrected before queueing.");
+  } else {
+    logEvent("pass", "Verifier passed the draft to " + rec.client + " (" + fmtAED(rec.amount) + " matches memory).");
+  }
+  lastDraft = { msgId, client: rec.client, lang: d.lang, ar, en, verify: result, recordId: rec.id };
+  save(); renderAll(); renderDraftPanel();
+  toast(result.ok ? "Draft ready and verified. Review it, then send it to your queue." : "Draft ready. The Verifier caught and fixed an error, see the panel.");
+}
+
+function renderDraftPanel(){
+  const area = $("draftArea");
+  if(!lastDraft){
+    area.innerHTML = '<div class="empty">No draft yet. Click a message in the inbox and the Drafter will write a reply using the client\'s stored promise and price, then the Verifier checks it.</div>';
+    return;
+  }
+  const rec = state.memories.find(m => m.id === lastDraft.recordId) || findMemory(lastDraft.client);
+  const mainText = lastDraft.lang === "ar" ? lastDraft.ar : lastDraft.en;
+  let html = '<div class="draft-box"><div class="dl">Draft to ' + esc(lastDraft.client) + (lastDraft.lang === "ar" ? " (Arabic, as the client writes)" : "") + '</div>' +
+    '<div class="draft-text' + (lastDraft.lang === "ar" ? " ar" : "") + '" dir="auto">' + esc(mainText) + '</div>';
+  if(lastDraft.lang === "ar"){
+    html += '<div class="translation"><div class="dl">English translation, for your review</div><div class="draft-text">' + esc(lastDraft.en) + '</div></div>';
+  }
+  html += '</div>';
+  html += verifyHTML(lastDraft.verify, rec);
+  html += '<div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;"><button class="btn primary" id="toQueueBtn">Send to my approval queue</button>' +
+          '<span style="color:var(--faint); font-size:.78rem; align-self:center;">The queue is the only way out. Approving there is what sends it.</span></div>';
+  area.innerHTML = html;
+  $("toQueueBtn").addEventListener("click", () => {
+    state.queue.unshift({
+      id: "q" + Date.now(), client: lastDraft.client, lang: lastDraft.lang,
+      ar: lastDraft.ar, en: lastDraft.en, msgId: lastDraft.msgId,
+      corrected: !lastDraft.verify.ok,
+      note: lastDraft.verify.ok ? "Verified against " + lastDraft.client + "'s memory record. All checks passed."
+                                : "Verifier corrected this draft against " + lastDraft.client + "'s memory record before queueing."
+    });
+    state.inbox = state.inbox.filter(m => m.id !== lastDraft.msgId);
+    selectedMsgId = null;
+    logEvent("sys", "Draft to " + lastDraft.client + " moved to the approval queue. Waiting for the owner.");
+    lastDraft = null;
+    save(); renderAll(); renderDraftPanel();
+    toast("In your approval queue. Nothing sends until you approve it.");
+  });
+}
+
+function renderQueue(){
+  const q = $("queueList");
+  if(!state.queue.length){ q.innerHTML = '<div class="empty">Queue is empty. Verified drafts land here and wait for your click.</div>'; return; }
+  q.innerHTML = state.queue.map(item => {
+    const main = item.lang === "ar" ? item.ar : item.en;
+    return '<div class="q-item" data-q="' + item.id + '">' +
+      '<div class="qh"><span class="qn">' + esc(item.client) + '</span>' +
+      (item.corrected ? '<span class="badge corrected">VERIFIER CORRECTED</span>' : '<span class="badge pass">VERIFIED</span>') +
+      '<span class="lang-chip">' + (item.lang === "ar" ? "Arabic" : "English") + '</span></div>' +
+      '<div class="draft-text' + (item.lang === "ar" ? " ar" : "") + '" dir="auto">' + esc(main) + '</div>' +
+      (item.lang === "ar" ? '<div class="draft-text" style="color:var(--muted); font-size:.83rem; margin-top:6px;">' + esc(item.en) + '</div>' : "") +
+      '<div class="q-note">' + esc(item.note) + '</div>' +
+      '<div class="q-edit" style="display:none;"><textarea data-edit="' + item.id + '">' + esc(main) + '</textarea>' +
+      '<div style="display:flex; gap:7px; margin-top:7px;"><button class="btn small teal" data-save="' + item.id + '">Save &amp; re-verify</button>' +
+      '<button class="btn small" data-cancel="' + item.id + '">Cancel edit</button></div></div>' +
+      '<div class="q-actions"><button class="btn small primary" data-approve="' + item.id + '">Approve &amp; send</button>' +
+      '<button class="btn small" data-editbtn="' + item.id + '">Edit</button>' +
+      '<button class="btn small danger" data-dismiss="' + item.id + '">Dismiss</button></div></div>';
+  }).join("");
+
+  q.querySelectorAll("[data-approve]").forEach(b => b.addEventListener("click", () => approveItem(b.getAttribute("data-approve"))));
+  q.querySelectorAll("[data-dismiss]").forEach(b => b.addEventListener("click", () => dismissItem(b.getAttribute("data-dismiss"))));
+  q.querySelectorAll("[data-editbtn]").forEach(b => b.addEventListener("click", () => {
+    const item = b.closest(".q-item"); item.querySelector(".q-edit").style.display = "block"; b.disabled = true;
+  }));
+  q.querySelectorAll("[data-cancel]").forEach(b => b.addEventListener("click", () => renderQueue()));
+  q.querySelectorAll("[data-save]").forEach(b => b.addEventListener("click", () => saveEdit(b.getAttribute("data-save"))));
+}
+
+function approveItem(id){
+  const item = state.queue.find(x => x.id === id);
+  if(!item) return;
+  const rec = findMemory(item.client);
+  state.queue = state.queue.filter(x => x.id !== id);
+  logEvent("sent", "Sent to " + item.client + " after owner approval. Verified against memory: " +
+    (rec ? rec.promise.split(":")[0] + ", " + fmtAED(rec.amount) + ", promised " + fmtDate(rec.date) : "record not found") + ".");
+  save(); renderAll();
+  toast("Approved and logged as sent to " + item.client + ".");
+}
+function dismissItem(id){
+  const item = state.queue.find(x => x.id === id);
+  if(!item) return;
+  state.queue = state.queue.filter(x => x.id !== id);
+  logEvent("dismiss", "Draft to " + item.client + " dismissed by the owner. Nothing was sent.");
+  save(); renderAll();
+  toast("Dismissed. Nothing was sent.");
+}
+function saveEdit(id){
+  const item = state.queue.find(x => x.id === id);
+  if(!item) return;
+  const ta = document.querySelector('[data-edit="' + id + '"]');
+  const rec = findMemory(item.client);
+  const newText = ta.value;
+  const result = verifyDraft(newText, rec);
+  if(item.lang === "ar"){ item.ar = newText; item.en = correctDraft(item.en, []); }
+  else { item.en = newText; }
+  if(!result.ok){
+    const fixed = correctDraft(newText, result.issues);
+    if(item.lang === "ar") item.ar = fixed; else item.en = fixed;
+    item.corrected = true;
+    item.note = "Edited by owner, then the Verifier caught and corrected: " +
+      result.issues.map(i => i.kind === "amount" ? fmtAED(i.found) + " vs " + fmtAED(i.expected) + " in memory" : i.found + " vs " + i.expected).join("; ") + ".";
+    logEvent("catch", "Verifier caught a mismatch in the owner-edited draft to " + item.client + " and corrected it.");
+    toast("Your edit had a figure that contradicts memory. The Verifier corrected it.");
+  } else {
+    item.corrected = item.corrected && false;
+    item.note = "Edited by owner and re-verified against " + item.client + "'s memory record. All checks passed.";
+    logEvent("pass", "Owner edit to the " + item.client + " draft re-verified clean.");
+    toast("Edit saved and re-verified clean.");
+  }
+  save(); renderAll();
+}
+
+function renderMemory(){
+  const tb = $("memoryBody");
+  tb.innerHTML = state.memories.map(m =>
+    '<tr><td><div class="who-n">' + esc(m.client) + '</div><div class="who-s">' + esc(m.role || "") + (m.lang === "ar" ? " · Arabic" : " · English") + '</div></td>' +
+    '<td>' + esc(m.promise) + '</td>' +
+    '<td class="amt" data-amtcell="' + m.id + '">' + fmtAED(m.amount) + (m.client === "Green Grocer LLC" ? '<span style="color:var(--muted); font-weight:400;"> /month</span>' : "") + '</td>' +
+    '<td style="white-space:nowrap;">' + fmtDate(m.date) + '</td>' +
+    '<td style="white-space:nowrap;"><button class="btn small" data-editamt="' + m.id + '">Edit price</button> <button class="btn small danger" data-delmem="' + m.id + '">Delete</button></td></tr>').join("");
+  tb.querySelectorAll("[data-delmem]").forEach(b => b.addEventListener("click", () => {
+    const m = state.memories.find(x => x.id === b.getAttribute("data-delmem"));
+    state.memories = state.memories.filter(x => x.id !== b.getAttribute("data-delmem"));
+    logEvent("mem", "Memory deleted: " + (m ? m.client + ", " + fmtAED(m.amount) : "entry") + ".");
+    save(); renderAll();
+    toast("Memory entry deleted and logged.");
+  }));
+  tb.querySelectorAll("[data-editamt]").forEach(b => b.addEventListener("click", () => {
+    const id = b.getAttribute("data-editamt");
+    const m = state.memories.find(x => x.id === id);
+    const cell = tb.querySelector('[data-amtcell="' + id + '"]');
+    cell.innerHTML = '<input type="number" min="0" step="1" value="' + m.amount + '" id="amtIn_' + id + '"> <button class="btn small teal" data-saveamt="' + id + '">Save</button>';
+    cell.querySelector("[data-saveamt]").addEventListener("click", () => {
+      const v = parseInt(document.getElementById("amtIn_" + id).value, 10);
+      if(isNaN(v) || v < 0){ toast("Enter a valid amount."); return; }
+      const old = m.amount; m.amount = v;
+      logEvent("mem", "Memory updated: " + m.client + "'s agreed price changed from " + fmtAED(old) + " to " + fmtAED(v) + ". Future drafts verify against the new figure.");
+      save(); renderAll();
+      toast(m.client + "'s price is now " + fmtAED(v) + " in memory.");
+    });
+  }));
+}
+
+function renderLog(){
+  const el = $("logList");
+  if(!state.log.length){ el.innerHTML = '<div class="empty">No actions logged yet.</div>'; return; }
+  const labels = { sent: "SENT", catch: "CATCH", pass: "VERIFIED", mem: "MEMORY", dismiss: "DISMISSED", sys: "SYSTEM" };
+  el.innerHTML = state.log.map(l =>
+    '<div class="log-item"><span class="lt">' + esc(l.stamp) + '</span><span class="lk ' + l.kind + '">' + (labels[l.kind] || "LOG") + '</span><span>' + esc(l.text) + '</span></div>').join("");
+}
+
+function renderAll(){
+  renderStats(); renderBrief(); renderInbox(); renderQueue(); renderMemory(); renderLog();
+  $("todayLine").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " · Dubai";
+}
+
+/* ---------- Events ---------- */
+$("simulateBtn").addEventListener("click", () => {
+  if(scriptIdx >= SCRIPT.length){ toast("No more scripted messages. Reset the demo to replay them."); return; }
+  const s = SCRIPT[scriptIdx++];
+  const msg = { id: "msg" + Date.now(), client: s.client, lang: s.lang, when: nowStamp().split(" ")[2] || "", text: s.text, translation: s.translation || "" };
+  state.inbox.unshift(msg);
+  logEvent("sys", "New message arrived from " + s.client + ".");
+  save(); renderAll();
+  toast("New message from " + s.client + ". Click it to draft a reply.");
+});
+
+$("memForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const rec = {
+    id: "mem" + Date.now(),
+    client: $("mfClient").value.trim(),
+    role: $("mfRole").value.trim(),
+    lang: $("mfLang").value,
+    promise: $("mfPromise").value.trim(),
+    amount: parseInt($("mfAmount").value, 10),
+    date: $("mfDate").value
+  };
+  if(!rec.client || !rec.promise || isNaN(rec.amount) || !rec.date){ toast("Fill in client, promise, price and date."); return; }
+  state.memories.push(rec);
+  logEvent("mem", "Memory added: " + rec.client + ", " + fmtAED(rec.amount) + ", promised " + fmtDate(rec.date) + ". " + rec.promise);
+  e.target.reset();
+  save(); renderAll();
+  toast(rec.client + " added to memory.");
+});
+
+$("resetBtn").addEventListener("click", () => {
+  localStorage.removeItem(LS_KEY);
+  scriptIdx = 0; selectedMsgId = null; lastDraft = null;
+  state = seedState();
+  logEvent("sys", "Demo reset to the seeded state.");
+  save(); renderAll(); renderDraftPanel();
+  toast("Demo reset. Seeded clients, messages and invoices restored.");
+});
+
+/* ---------- Go ---------- */
+load();
+renderAll();
+renderDraftPanel();
+</script>
+</body>
+</html>
